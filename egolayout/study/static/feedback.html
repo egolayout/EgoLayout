@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Study feedback · Spatial Layout Study</title><link rel="stylesheet" href="/style.css">
+  <script src="/lucide.min.js" defer></script><script type="module" src="/feedback.js"></script>
+</head>
+<body class="feedback-page">
+  <header class="topbar">
+    <div class="brand"><i data-lucide="boxes" aria-hidden="true"></i><strong>Spatial Layout Study</strong></div>
+    <span class="feedback-header-status" id="feedback-stage">Study feedback</span>
+  </header>
+  <main class="feedback-main">
+    <div id="feedback-status" class="feedback-status" role="status">Loading your study record…</div>
+    <section id="feedback-content" class="feedback-card" aria-labelledby="feedback-title" hidden>
+      <div class="feedback-intro">
+        <p class="eyebrow">Final step</p><h1 id="feedback-title">Study feedback</h1>
+        <p id="feedback-introduction">You have finished the placement tasks. Rank the reference representations and briefly explain your preference.</p>
+      </div>
+      <form id="participant-feedback-form">
+        <fieldset class="feedback-ranking" id="feedback-ranking">
+          <legend>Rank the four representations from most to least preferred (required)</legend>
+          <p class="feedback-ranking-hint">Use each representation once. Selecting one already used will swap its ranks.</p>
+          <ol class="ranking-list">
+            <li><label class="ranking-row"><span class="ranking-number">1</span><span class="ranking-place">Rank 1<small>Most preferred</small></span><select data-rank="0" required aria-label="Rank 1, most preferred"><option value="">Select a representation</option><option value="A">Multiview images</option><option value="B">Text description</option><option value="C">Structured 3D representation</option><option value="D">3D Gaussian Splatting</option></select></label></li>
+            <li><label class="ranking-row"><span class="ranking-number">2</span><span class="ranking-place">Rank 2</span><select data-rank="1" required aria-label="Rank 2"><option value="">Select a representation</option><option value="A">Multiview images</option><option value="B">Text description</option><option value="C">Structured 3D representation</option><option value="D">3D Gaussian Splatting</option></select></label></li>
+            <li><label class="ranking-row"><span class="ranking-number">3</span><span class="ranking-place">Rank 3</span><select data-rank="2" required aria-label="Rank 3"><option value="">Select a representation</option><option value="A">Multiview images</option><option value="B">Text description</option><option value="C">Structured 3D representation</option><option value="D">3D Gaussian Splatting</option></select></label></li>
+            <li><label class="ranking-row"><span class="ranking-number">4</span><span class="ranking-place">Rank 4<small>Least preferred</small></span><select data-rank="3" required aria-label="Rank 4, least preferred"><option value="">Select a representation</option><option value="A">Multiview images</option><option value="B">Text description</option><option value="C">Structured 3D representation</option><option value="D">3D Gaussian Splatting</option></select></label></li>
+          </ol>
+          <p id="ranking-status" class="ranking-status" aria-live="polite"></p>
+        </fieldset>
+        <label class="field feedback-reason-label" for="feedback-reason">Briefly explain your ranking<span class="muted">One sentence is enough</span>
+          <textarea id="feedback-reason" name="reason" rows="4" maxlength="2000" placeholder="Briefly explain the reasons for your ranking." required></textarea>
+        </label>
+        <p id="feedback-error" class="feedback-error" role="alert" hidden></p>
+        <div class="feedback-form-actions"><button id="feedback-submit" class="primary" type="submit"><i data-lucide="check" aria-hidden="true"></i>Submit and finish</button></div>
+      </form>
+    </section>
+    <section id="feedback-thanks" class="feedback-card feedback-thanks" aria-labelledby="thanks-title" tabindex="-1" hidden>
+      <div class="feedback-thanks-icon"><i data-lucide="circle-check" aria-hidden="true"></i></div>
+      <h1 id="thanks-title">The study is complete. Thank you!</h1>
+      <p>Your responses and feedback have been saved. You may close this page.</p>
+    </section>
+    <a id="return-to-study" class="feedback-back" hidden>Return to study</a>
+    <p id="feedback-participant" class="feedback-participant"></p>
+  </main>
+</body>
+</html>

@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "egolayout"
+version = "0.1.0"
+description = "EgoLayout scene annotation, benchmark evaluation, and human study"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.26,<3",
+    "opencv-python-headless>=4.10,<4.12",
+    "Pillow>=10",
+]
+
+[project.optional-dependencies]
+annotation = ["boto3", "huggingface-hub", "safetensors", "trimesh"]
+study = ["scipy>=1.11", "matplotlib>=3.8", "plyfile>=1.0"]
+test = ["pytest>=7", "scipy>=1.11"]
+
+[tool.setuptools.packages.find]
+include = ["egolayout*"]
+namespaces = false
+
+[tool.setuptools.package-data]
+"egolayout.benchmark" = ["*.html"]
+"egolayout.evaluation" = ["prompt.md"]
+"egolayout.evaluation.open_weights" = ["model_registry.json"]
+"egolayout.study" = [
+    "convert_gaussians.mjs",
+    "static/*.css", "static/*.html", "static/*.js", "static/*.txt", "static/*.woff",
+    "static/fonts/*", "static/tutorial-en/*.svg", "vendor/*",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

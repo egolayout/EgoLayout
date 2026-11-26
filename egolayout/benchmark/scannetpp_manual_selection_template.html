@@ -1,0 +1,960 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ScanNet++ 候选视角选择</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f3f4f1;
+      --surface: #fff;
+      --surface-alt: #edf0eb;
+      --ink: #1d211d;
+      --muted: #626a62;
+      --line: #d4d9d1;
+      --line-strong: #aab2a8;
+      --accent: #176b4d;
+      --accent-soft: #e0f1e9;
+      --warning: #a35318;
+      --danger: #a43e37;
+      --shadow: 0 8px 24px rgba(28, 35, 29, .08);
+    }
+    * { box-sizing: border-box; letter-spacing: 0; }
+    html, body {
+      min-height: 100%;
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Inter, "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+    }
+    button, select, textarea { color: inherit; font: inherit; }
+    button, select, textarea {
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--surface);
+    }
+    button { min-height: 38px; cursor: pointer; }
+    button:hover:not(:disabled) {
+      border-color: var(--line-strong);
+      background: var(--surface-alt);
+    }
+    button:focus-visible, select:focus-visible, textarea:focus-visible,
+    a:focus-visible {
+      outline: 3px solid rgba(23, 107, 77, .24);
+      outline-offset: 2px;
+    }
+    button:disabled { cursor: default; opacity: .45; }
+
+    .topbar {
+      position: sticky;
+      z-index: 10;
+      top: 0;
+      display: grid;
+      grid-template-columns: minmax(220px, 1fr) auto;
+      gap: 18px;
+      align-items: center;
+      min-height: 72px;
+      padding: 12px 22px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(255, 255, 255, .96);
+      backdrop-filter: blur(10px);
+    }
+    .brand { min-width: 0; }
+    .brand h1 { margin: 0; font-size: 20px; }
+    .package-meta {
+      overflow: hidden;
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 12px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .top-actions, .scene-nav, .review-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .action-button { padding: 8px 13px; white-space: nowrap; }
+    .action-button.primary {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #fff;
+    }
+    .action-button.primary:hover:not(:disabled) {
+      border-color: #0f533b;
+      background: #0f533b;
+    }
+    .action-button.danger { color: var(--danger); }
+
+    .workspace {
+      width: min(1680px, 100%);
+      margin: 0 auto;
+      padding: 18px 22px 36px;
+    }
+    .control-band {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 16px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .scene-nav select {
+      width: min(270px, 42vw);
+      height: 38px;
+      padding: 0 10px;
+    }
+    .nav-button { width: 40px; padding: 0; font-size: 18px; }
+    .counter {
+      min-width: 110px;
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+    }
+    .filter-group {
+      display: inline-flex;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--surface);
+    }
+    .filter-group button {
+      min-height: 36px;
+      padding: 0 11px;
+      border: 0;
+      border-right: 1px solid var(--line);
+      border-radius: 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .filter-group button:last-child { border-right: 0; }
+    .filter-group button.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .summary { color: var(--muted); font-size: 13px; white-space: nowrap; }
+
+    .scene-title-row {
+      display: flex;
+      gap: 12px;
+      align-items: baseline;
+      margin-bottom: 14px;
+    }
+    .scene-title { margin: 0; font-size: 20px; }
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      min-height: 26px;
+      padding: 3px 9px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .status-badge.selected {
+      border-color: #88bda8;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .status-badge.unusable {
+      border-color: #d9b18f;
+      background: #fff0e4;
+      color: var(--warning);
+    }
+
+    .review-grid {
+      display: grid;
+      grid-template-columns: minmax(320px, .8fr) minmax(620px, 1.8fr);
+      gap: 22px;
+      align-items: start;
+    }
+    .view1-column {
+      position: sticky;
+      top: 90px;
+      align-self: start;
+    }
+    .section-heading {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      min-height: 38px;
+      margin-bottom: 8px;
+    }
+    .section-heading h2 { margin: 0; font-size: 15px; }
+    .section-meta, .selected-count {
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .view1-frame {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #171a17;
+      box-shadow: var(--shadow);
+    }
+    .view1-frame img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: contain;
+    }
+    .view1-details {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1px;
+      border-top: 1px solid #343a34;
+      background: #343a34;
+    }
+    .detail-cell {
+      min-width: 0;
+      padding: 10px 12px;
+      background: var(--surface);
+    }
+    .detail-key { color: var(--muted); font-size: 11px; }
+    .detail-value {
+      overflow: hidden;
+      margin-top: 3px;
+      font-size: 13px;
+      font-weight: 650;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .open-image {
+      color: var(--accent);
+      font-size: 12px;
+      text-decoration: none;
+    }
+    .open-image:hover { text-decoration: underline; }
+
+    .candidate-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(190px, 1fr));
+      gap: 12px;
+    }
+    .candidate-card {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--surface);
+      box-shadow: 0 3px 12px rgba(28, 35, 29, .04);
+    }
+    .candidate-card.selected {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent), var(--shadow);
+    }
+    .candidate-image-button {
+      display: block;
+      width: 100%;
+      min-height: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: #171a17;
+    }
+    .candidate-image-button:hover:not(:disabled) {
+      border: 0;
+      background: #171a17;
+    }
+    .candidate-image-button img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: contain;
+    }
+    .candidate-rank, .selected-mark {
+      position: absolute;
+      top: 8px;
+      min-width: 31px;
+      padding: 4px 7px;
+      border-radius: 4px;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 750;
+      text-align: center;
+    }
+    .candidate-rank {
+      left: 8px;
+      background: rgba(18, 22, 18, .82);
+    }
+    .selected-mark {
+      right: 8px;
+      display: none;
+      background: var(--accent);
+    }
+    .candidate-card.selected .selected-mark { display: block; }
+    .candidate-body { padding: 10px; }
+    .candidate-title {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: baseline;
+    }
+    .candidate-title strong {
+      overflow: hidden;
+      font-size: 13px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .candidate-metrics {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px 10px;
+      margin-top: 9px;
+    }
+    .metric { min-width: 0; color: var(--muted); font-size: 11px; }
+    .metric b {
+      display: block;
+      overflow: hidden;
+      margin-top: 2px;
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 650;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .review-footer {
+      display: grid;
+      grid-template-columns: minmax(240px, 1fr) auto;
+      gap: 14px;
+      align-items: end;
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+    }
+    .note-field label {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 650;
+    }
+    .note-field textarea {
+      display: block;
+      width: 100%;
+      min-height: 72px;
+      padding: 9px 10px;
+      resize: vertical;
+      line-height: 1.45;
+    }
+    .empty-state { padding: 80px 20px; color: var(--muted); text-align: center; }
+    .toast {
+      position: fixed;
+      z-index: 30;
+      right: 22px;
+      bottom: 22px;
+      max-width: min(420px, calc(100vw - 44px));
+      padding: 11px 14px;
+      border-radius: 6px;
+      background: #232823;
+      color: #fff;
+      box-shadow: var(--shadow);
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity 160ms ease, transform 160ms ease;
+    }
+    .toast.visible { opacity: 1; transform: translateY(0); }
+    .storage-warning { display: none; color: var(--danger); font-size: 12px; }
+    .storage-warning.visible { display: block; }
+
+    @media (max-width: 1120px) {
+      .review-grid { grid-template-columns: 1fr; }
+      .view1-column {
+        position: static;
+        width: min(720px, 100%);
+      }
+    }
+    @media (max-width: 780px) {
+      .topbar { position: static; grid-template-columns: 1fr; }
+      .workspace { padding: 12px 14px 28px; }
+      .control-band { grid-template-columns: 1fr; }
+      .candidate-grid { grid-template-columns: repeat(2, minmax(150px, 1fr)); }
+      .review-footer { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 480px) {
+      .candidate-grid { grid-template-columns: 1fr; }
+      .scene-nav select { width: calc(100vw - 150px); }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>ScanNet++ 候选视角选择</h1>
+      <div class="package-meta" id="package-meta"></div>
+      <div class="storage-warning" id="storage-warning">浏览器暂存不可用，请及时导出 JSON。</div>
+    </div>
+    <div class="top-actions">
+      <button class="action-button" id="import-button" type="button">导入结果</button>
+      <button class="action-button primary" id="export-button" type="button">导出选择 JSON</button>
+      <input id="import-input" type="file" accept=".json,application/json" hidden>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="control-band" aria-label="场景导航">
+      <div class="scene-nav">
+        <button class="nav-button" id="previous-button" type="button" aria-label="上一场景">←</button>
+        <select id="scene-picker" aria-label="选择场景"></select>
+        <button class="nav-button" id="next-button" type="button" aria-label="下一场景">→</button>
+        <span class="counter" id="scene-counter"></span>
+      </div>
+      <div class="scene-nav">
+        <div class="filter-group" id="filter-group" aria-label="状态筛选">
+          <button type="button" data-filter="all" class="active">全部</button>
+          <button type="button" data-filter="pending">待处理</button>
+          <button type="button" data-filter="selected">已选择</button>
+          <button type="button" data-filter="unusable">不可用</button>
+        </div>
+        <span class="summary" id="summary"></span>
+      </div>
+    </section>
+    <section id="review"></section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="assets/scenes.js"></script>
+  <script>
+    (function () {
+      "use strict";
+      var packageInfo = window.SCANNETPP_PACKAGE;
+      var scenes = Array.isArray(window.SCANNETPP_SCENES)
+        ? window.SCANNETPP_SCENES : [];
+      var sceneById = new Map(scenes.map(function (scene) {
+        return [scene.scene_id, scene];
+      }));
+      var storageKey = "scannetpp-manual-selection:" + packageInfo.package_id;
+      var state = loadState();
+      var activeFilter = "all";
+      var visibleScenes = scenes.slice();
+      var currentIndex = 0;
+      var toastTimer = null;
+
+      var review = document.getElementById("review");
+      var picker = document.getElementById("scene-picker");
+      var counter = document.getElementById("scene-counter");
+      var summary = document.getElementById("summary");
+      var previousButton = document.getElementById("previous-button");
+      var nextButton = document.getElementById("next-button");
+      var importInput = document.getElementById("import-input");
+
+      document.getElementById("package-meta").textContent =
+        packageInfo.package_id + " · " + packageInfo.scene_count +
+        " 个场景 · 离线包";
+      document.getElementById("import-button").onclick = function () {
+        importInput.click();
+      };
+      document.getElementById("export-button").onclick = exportSelections;
+      importInput.onchange = importSelections;
+      previousButton.onclick = function () { navigate(-1); };
+      nextButton.onclick = function () { navigate(1); };
+      picker.onchange = function () {
+        var index = visibleScenes.findIndex(function (scene) {
+          return scene.scene_id === picker.value;
+        });
+        if (index >= 0) {
+          currentIndex = index;
+          render();
+        }
+      };
+      document.querySelectorAll("[data-filter]").forEach(function (button) {
+        button.onclick = function () { setFilter(button.dataset.filter); };
+      });
+
+      rebuildVisible();
+      render();
+
+      function defaultRecord() {
+        return {
+          status: "pending",
+          selected_candidate_ids: [],
+          note: "",
+          updated_at: null
+        };
+      }
+
+      function getRecord(sceneId) {
+        if (!state.records[sceneId]) state.records[sceneId] = defaultRecord();
+        return state.records[sceneId];
+      }
+
+      function loadState() {
+        var fallback = {
+          schema_version: 1,
+          package_id: packageInfo.package_id,
+          records: {}
+        };
+        try {
+          var raw = localStorage.getItem(storageKey);
+          if (!raw) return fallback;
+          var parsed = JSON.parse(raw);
+          if (parsed && parsed.package_id === packageInfo.package_id &&
+              parsed.records && typeof parsed.records === "object") {
+            return parsed;
+          }
+        } catch (error) {
+          document.getElementById("storage-warning").classList.add("visible");
+        }
+        return fallback;
+      }
+
+      function persist() {
+        try {
+          localStorage.setItem(storageKey, JSON.stringify(state));
+        } catch (error) {
+          document.getElementById("storage-warning").classList.add("visible");
+        }
+      }
+
+      function rebuildVisible(preferredSceneId) {
+        visibleScenes = scenes.filter(function (scene) {
+          return activeFilter === "all" ||
+            getRecord(scene.scene_id).status === activeFilter;
+        });
+        if (preferredSceneId) {
+          var preferredIndex = visibleScenes.findIndex(function (scene) {
+            return scene.scene_id === preferredSceneId;
+          });
+          if (preferredIndex >= 0) currentIndex = preferredIndex;
+        }
+        currentIndex = Math.max(
+          0, Math.min(currentIndex, Math.max(visibleScenes.length - 1, 0))
+        );
+        renderPicker();
+        updateSummary();
+      }
+
+      function setFilter(filter) {
+        var currentScene = visibleScenes[currentIndex];
+        activeFilter = filter;
+        document.querySelectorAll("[data-filter]").forEach(function (button) {
+          button.classList.toggle("active", button.dataset.filter === filter);
+        });
+        rebuildVisible(currentScene ? currentScene.scene_id : null);
+        render();
+      }
+
+      function renderPicker() {
+        picker.replaceChildren();
+        visibleScenes.forEach(function (scene) {
+          var option = document.createElement("option");
+          option.value = scene.scene_id;
+          option.textContent = scene.scene_id;
+          picker.appendChild(option);
+        });
+        if (visibleScenes[currentIndex]) {
+          picker.value = visibleScenes[currentIndex].scene_id;
+        }
+      }
+
+      function render() {
+        if (!visibleScenes.length) {
+          review.innerHTML =
+            '<div class="empty-state">当前筛选条件下没有场景。</div>';
+          counter.textContent = "0 / 0";
+          previousButton.disabled = true;
+          nextButton.disabled = true;
+          picker.disabled = true;
+          updateSummary();
+          return;
+        }
+        picker.disabled = false;
+        var scene = visibleScenes[currentIndex];
+        var record = getRecord(scene.scene_id);
+        picker.value = scene.scene_id;
+        counter.textContent = (currentIndex + 1) + " / " + visibleScenes.length;
+        previousButton.disabled = currentIndex === 0;
+        nextButton.disabled = currentIndex === visibleScenes.length - 1;
+        review.replaceChildren(buildScene(scene, record));
+        updateSummary();
+      }
+
+      function buildScene(scene, record) {
+        var fragment = document.createDocumentFragment();
+        var titleRow = element("div", "scene-title-row");
+        titleRow.append(
+          element("h2", "scene-title", scene.scene_id),
+          element(
+            "span", "status-badge " + record.status,
+            statusLabel(record.status)
+          )
+        );
+
+        var grid = element("div", "review-grid");
+        var view1Column = element("section", "view1-column");
+        var view1Heading = element("div", "section-heading");
+        view1Heading.append(
+          element("h2", "", "View 1"),
+          imageLink(scene.view1.image_path)
+        );
+        var view1Frame = element("div", "view1-frame");
+        var view1Image = document.createElement("img");
+        view1Image.src = scene.view1.image_path;
+        view1Image.alt = scene.scene_id + " View 1";
+        view1Image.decoding = "async";
+        var view1Details = element("div", "view1-details");
+        view1Details.append(
+          detailCell("帧号", integer(scene.view1.frame_index)),
+          detailCell("文件", scene.view1.source_file)
+        );
+        view1Frame.append(view1Image, view1Details);
+        view1Column.append(view1Heading, view1Frame);
+
+        var candidateColumn = element("section", "candidate-column");
+        var candidateHeading = element("div", "section-heading");
+        candidateHeading.append(
+          element("h2", "", "候选视角"),
+          element(
+            "span", "selected-count",
+            "已选 " + record.selected_candidate_ids.length + " / 2"
+          )
+        );
+        var candidateGrid = element("div", "candidate-grid");
+        scene.candidates.forEach(function (candidate, index) {
+          candidateGrid.append(
+            buildCandidateCard(scene, candidate, index, record)
+          );
+        });
+        candidateColumn.append(candidateHeading, candidateGrid);
+        grid.append(view1Column, candidateColumn);
+
+        var footer = element("div", "review-footer");
+        var noteField = element("div", "note-field");
+        var noteLabel = document.createElement("label");
+        noteLabel.htmlFor = "scene-note";
+        noteLabel.textContent = "备注";
+        var note = document.createElement("textarea");
+        note.id = "scene-note";
+        note.value = record.note || "";
+        note.placeholder = "可选";
+        note.oninput = function () {
+          record.note = note.value;
+          record.updated_at = new Date().toISOString();
+          persist();
+        };
+        noteField.append(noteLabel, note);
+
+        var actions = element("div", "review-actions");
+        var clearButton = actionButton("清空", "danger");
+        clearButton.onclick = function () {
+          record.status = "pending";
+          record.selected_candidate_ids = [];
+          record.updated_at = new Date().toISOString();
+          persist();
+          render();
+        };
+        var unusableButton = actionButton("无合适候选");
+        unusableButton.onclick = function () {
+          commitStatus(scene.scene_id, "unusable");
+        };
+        var confirmButton = actionButton("确认并下一场", "primary");
+        confirmButton.onclick = function () {
+          if (record.selected_candidate_ids.length < 1 ||
+              record.selected_candidate_ids.length > 2) {
+            showToast("请选择 1–2 张候选视角。");
+            return;
+          }
+          commitStatus(scene.scene_id, "selected");
+        };
+        actions.append(clearButton, unusableButton, confirmButton);
+        footer.append(noteField, actions);
+        fragment.append(titleRow, grid, footer);
+        return fragment;
+      }
+
+      function buildCandidateCard(scene, candidate, index, record) {
+        var card = element("article", "candidate-card");
+        card.dataset.candidateId = candidate.candidate_id;
+        var selected = record.selected_candidate_ids.includes(
+          candidate.candidate_id
+        );
+        card.classList.toggle("selected", selected);
+
+        var imageButton = element("button", "candidate-image-button");
+        imageButton.type = "button";
+        imageButton.setAttribute("aria-pressed", String(selected));
+        imageButton.setAttribute(
+          "aria-label",
+          "选择候选 " + (index + 1) + "，帧 " + candidate.frame_index
+        );
+        var image = document.createElement("img");
+        image.src = candidate.image_path;
+        image.alt = scene.scene_id + " 候选 " + (index + 1);
+        image.loading = "lazy";
+        image.decoding = "async";
+        imageButton.append(image);
+        imageButton.onclick = function () {
+          toggleCandidate(scene, candidate.candidate_id);
+        };
+
+        var body = element("div", "candidate-body");
+        var title = element("div", "candidate-title");
+        title.append(
+          element("strong", "", "Frame " + integer(candidate.frame_index)),
+          imageLink(candidate.image_path)
+        );
+        var metrics = element("div", "candidate-metrics");
+        metrics.append(
+          metric("距 View1", number(candidate.distance_from_view1_m, 2, " m")),
+          metric(
+            "视角差",
+            number(candidate.object_baseline_angle_deg, 1, "°")
+          ),
+          metric("重叠率", percent(candidate.view1_frustum_overlap)),
+          metric("清晰度", number(candidate.sharpness_score, 1, ""))
+        );
+        body.append(title, metrics);
+        card.append(
+          imageButton,
+          element("span", "candidate-rank", "C" + (index + 1)),
+          element("span", "selected-mark", "已选"),
+          body
+        );
+        return card;
+      }
+
+      function toggleCandidate(scene, candidateId) {
+        var record = getRecord(scene.scene_id);
+        var selected = record.selected_candidate_ids;
+        var existingIndex = selected.indexOf(candidateId);
+        if (existingIndex >= 0) {
+          selected.splice(existingIndex, 1);
+        } else if (selected.length >= 2) {
+          showToast("每个场景最多选择 2 张候选视角。");
+          return;
+        } else {
+          selected.push(candidateId);
+        }
+        record.status = "pending";
+        record.updated_at = new Date().toISOString();
+        persist();
+        render();
+      }
+
+      function commitStatus(sceneId, status) {
+        var oldIndex = currentIndex;
+        var record = getRecord(sceneId);
+        if (status === "unusable") record.selected_candidate_ids = [];
+        record.status = status;
+        record.updated_at = new Date().toISOString();
+        persist();
+        rebuildVisible();
+        if (activeFilter === "all") {
+          currentIndex = Math.min(oldIndex + 1, visibleScenes.length - 1);
+        } else {
+          currentIndex = Math.min(
+            oldIndex, Math.max(visibleScenes.length - 1, 0)
+          );
+        }
+        render();
+      }
+
+      function navigate(delta) {
+        currentIndex = Math.max(
+          0, Math.min(currentIndex + delta, visibleScenes.length - 1)
+        );
+        render();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function updateSummary() {
+        var counts = { pending: 0, selected: 0, unusable: 0 };
+        scenes.forEach(function (scene) {
+          var status = getRecord(scene.scene_id).status;
+          counts[status] = (counts[status] || 0) + 1;
+        });
+        summary.textContent =
+          "已选择 " + counts.selected + " · 不可用 " + counts.unusable +
+          " · 待处理 " + counts.pending;
+      }
+
+      function exportSelections() {
+        var exportedScenes = scenes.map(function (scene) {
+          var record = getRecord(scene.scene_id);
+          var candidateById = new Map(
+            scene.candidates.map(function (candidate) {
+              return [candidate.candidate_id, candidate];
+            })
+          );
+          return {
+            scene_id: scene.scene_id,
+            status: record.status,
+            view1: scene.view1,
+            selected_candidate_ids: record.selected_candidate_ids.slice(),
+            selected_candidates: record.selected_candidate_ids
+              .map(function (id) { return candidateById.get(id); })
+              .filter(Boolean),
+            note: record.note || "",
+            updated_at: record.updated_at
+          };
+        });
+        var payload = {
+          schema_version: 1,
+          package_id: packageInfo.package_id,
+          package_generated_at: packageInfo.generated_at,
+          exported_at: new Date().toISOString(),
+          counts: {
+            total: exportedScenes.length,
+            selected: exportedScenes.filter(function (scene) {
+              return scene.status === "selected";
+            }).length,
+            unusable: exportedScenes.filter(function (scene) {
+              return scene.status === "unusable";
+            }).length,
+            pending: exportedScenes.filter(function (scene) {
+              return scene.status === "pending";
+            }).length
+          },
+          scenes: exportedScenes
+        };
+        var blob = new Blob(
+          [JSON.stringify(payload, null, 2) + "\n"],
+          { type: "application/json" }
+        );
+        var url = URL.createObjectURL(blob);
+        var anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.download = packageInfo.package_id + "_selections.json";
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        URL.revokeObjectURL(url);
+        showToast("选择结果已导出。");
+      }
+
+      async function importSelections(event) {
+        var file = event.target.files && event.target.files[0];
+        event.target.value = "";
+        if (!file) return;
+        try {
+          var payload = JSON.parse(await file.text());
+          if (!Array.isArray(payload.scenes)) {
+            throw new Error("JSON 中缺少 scenes 数组");
+          }
+          var imported = 0;
+          payload.scenes.forEach(function (item) {
+            var scene = sceneById.get(String(item.scene_id || ""));
+            if (!scene) return;
+            var validIds = new Set(
+              scene.candidates.map(function (candidate) {
+                return candidate.candidate_id;
+              })
+            );
+            var rawIds = Array.isArray(item.selected_candidate_ids)
+              ? item.selected_candidate_ids
+              : Array.isArray(item.selected_candidates)
+                ? item.selected_candidates.map(function (candidate) {
+                    return candidate.candidate_id;
+                  })
+                : [];
+            var selectedIds = Array.from(new Set(rawIds.map(String)))
+              .filter(function (id) { return validIds.has(id); })
+              .slice(0, 2);
+            var status = item.status === "unusable"
+              ? "unusable"
+              : item.status === "selected" && selectedIds.length
+                ? "selected" : "pending";
+            state.records[scene.scene_id] = {
+              status: status,
+              selected_candidate_ids:
+                status === "unusable" ? [] : selectedIds,
+              note: String(item.note || ""),
+              updated_at: item.updated_at || new Date().toISOString()
+            };
+            imported += 1;
+          });
+          persist();
+          rebuildVisible();
+          render();
+          showToast("已导入 " + imported + " 个场景的记录。");
+        } catch (error) {
+          showToast("导入失败：" + error.message);
+        }
+      }
+
+      function actionButton(label, variant) {
+        var button = element(
+          "button", ("action-button " + (variant || "")).trim(), label
+        );
+        button.type = "button";
+        return button;
+      }
+
+      function imageLink(path) {
+        var link = element("a", "open-image", "查看原图");
+        link.href = path;
+        link.target = "_blank";
+        link.rel = "noopener";
+        return link;
+      }
+
+      function detailCell(key, value) {
+        var cell = element("div", "detail-cell");
+        cell.append(
+          element("div", "detail-key", key),
+          element("div", "detail-value", value)
+        );
+        return cell;
+      }
+
+      function metric(key, value) {
+        var cell = element("div", "metric", key);
+        cell.append(element("b", "", value));
+        return cell;
+      }
+
+      function statusLabel(status) {
+        return {
+          pending: "待处理",
+          selected: "已选择",
+          unusable: "不可用"
+        }[status] || status;
+      }
+
+      function number(value, digits, suffix) {
+        var parsed = Number(value);
+        return Number.isFinite(parsed)
+          ? parsed.toFixed(digits) + suffix : "—";
+      }
+
+      function integer(value) {
+        var parsed = Number(value);
+        return Number.isFinite(parsed) ? String(Math.trunc(parsed)) : "—";
+      }
+
+      function percent(value) {
+        var parsed = Number(value);
+        return Number.isFinite(parsed)
+          ? (parsed * 100).toFixed(0) + "%" : "—";
+      }
+
+      function element(tag, className, text) {
+        var node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined && text !== null) node.textContent = text;
+        return node;
+      }
+
+      function showToast(message) {
+        var toast = document.getElementById("toast");
+        toast.textContent = message;
+        toast.classList.add("visible");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          toast.classList.remove("visible");
+        }, 2400);
+      }
+    })();
+  </script>
+</body>
+</html>

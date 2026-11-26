@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Researcher · Four-representation study</title><link rel="stylesheet" href="/style.css"><script src="/lucide.min.js" defer></script><script type="module" src="/researcher.js"></script></head>
+<body class="researcher-body">
+<header class="topbar researcher-top"><div class="brand"><i data-lucide="boxes"></i><strong>Spatial Layout Study</strong><span class="badge">Researcher</span></div><span class="muted">Curated materials · Balanced schedule</span></header>
+<div id="error-banner" class="error-banner" role="alert" hidden></div>
+<main class="researcher-main">
+<form id="auth-form" class="auth-form"><label class="field">Researcher access key<input id="access-key" type="password" autocomplete="off" required></label><button class="primary">Enter</button></form>
+<div id="researcher-content" hidden>
+<section class="researcher-section">
+<p class="notice" id="collection-status"></p><div class="section-title"><h2>16 participants · 20 scenes</h2><button id="refresh">Refresh records</button></div>
+<div class="study-stats"><div><strong>16</strong><span>Study participants</span></div><div><strong>16 + 4</strong><span>Study scenes + practice scenes</span></div><div><strong>4</strong><span>Study scenes per condition</span></div><div><strong>5 minutes</strong><span>Default trial limit · Editable</span></div></div>
+<p>All scenes come from the 120-scene reviewed ScanNet++ material set. Each scene has three source images and four objects. New sessions preplace one fixed reference object; participants place the remaining three. A: images; B: text; C: structured 3D; D: 3D GS. B/C/D contain only their respective reference material. Stored sessions retain their original task version; this English interface displays the English text.</p>
+<p class="muted">Before collection, review the materials and test the controls, comprehension, time limits, and logs with a colleague. Participants must understand the displayed description.<span id="collection-progress">Loading collection progress.</span></p>
+</section>
+<section class="researcher-section">
+<div class="section-title"><h2>1. Assign participants and create study links</h2><span class="badge">4 practice → 16 study trials</span></div>
+<p>Explain the study and obtain consent, then select a random unused slot. Assign one participant to each slot. Reopening a slot restores its existing link.</p>
+<div class="form-actions aligned-actions assignment-actions"><label class="field">Participant slot<select id="study-slot"></select></label><button id="random-slot">Random unused slot</button><button id="launch" class="primary">Create / restore link</button></div>
+<p id="slot-summary" class="notice"></p>
+<div class="timing-panel"><div class="section-title"><h3>Time limits for this slot</h3><button id="save-limits">Save time limits</button></div>
+<p class="muted">All scenes within an item share a time limit. Practice is unlimited by default; study trials default to five minutes per scene. Changes apply only to trials that have not started.</p>
+<div id="slot-timing" class="slot-timing"></div><p id="timing-note" class="notice" role="status"></p></div>
+<div id="launch-result" hidden><div class="launch-link"><input id="participant-link" readonly aria-label="Participant study link"><button id="copy-link">Copy link</button><a id="open-link" target="_blank" rel="noopener">Open</a></div><span id="launch-note" class="notice"></span></div>
+<details><summary>View the complete trial schedule</summary><div class="session-list"><table class="trial-table"><thead><tr><th>Order</th><th>Stage</th><th>Condition</th><th>Scene</th><th>Time limit</th></tr></thead><tbody id="schedule"></tbody></table></div></details>
+</section>
+<section class="researcher-section">
+<h2>2. Review materials and practice</h2><p>Researcher previews are excluded from analysis. All 20 scenes are available (R01–R04 and F01–F16). A preview opens directly in condition A; use the top tabs to switch to B/C/D. Participants complete practice through their assigned study link.</p>
+<div id="scene-packs" class="study-packs"></div>
+<div class="form-actions aligned-actions preview-actions"><label class="field">Scene to review<select id="preview-scene"></select></label><button id="preview">Review scene</button></div>
+<p class="muted">Each participant sees every study scene once. Four participants follow each balanced order. Each scene is completed by four participants under each condition. Block positions and all 12 directed adjacent-condition pairs are balanced. Collect brief ratings and allow about one minute of rest between blocks. Do not reveal study-trial answers.</p>
+</section>
+<section class="researcher-section">
+<h2>3. Review records and save feedback</h2>
+<div class="session-list"><table class="trial-table"><thead><tr><th>Participant</th><th>Mode</th><th>Task protocol</th><th>Practice + study progress</th><th>Study trials completed</th><th>Open / export / delete</th></tr></thead><tbody id="sessions"></tbody></table></div>
+<form id="feedback-form"><div class="form-grid"><label class="field">Completed participant<select id="feedback-session" required></select></label><label class="field">Preferred representation<select id="feedback-preference"><option value="">Taken from rank 1</option><option value="A">A · Multiview images</option><option value="B">B · Text only</option><option value="C">C · Structured 3D only</option><option value="D">D · 3D GS only</option><option value="tie">No clear preference</option><option value="decline">Prefer not to answer</option></select></label><label class="field"><span id="feedback-ranking-title">Preference ranking (1st to 4th, required)</span><input id="feedback-ranking" placeholder="e.g. C,A,D,B" required></label><label class="field full-width">Reason (one sentence; may be left blank)<textarea id="feedback-reason" rows="2" maxlength="2000"></textarea></label></div><div class="form-actions"><button id="feedback-submit" class="primary">Save feedback</button><button id="feedback-delete" type="button" class="danger-button" disabled>Delete feedback</button><span id="feedback-note" class="notice"></span></div></form>
+<p class="muted">Exports retain the complete logs. Analyze only mode=formal and stage=formal; the four practice trials are flagged and excluded. Average each participant’s four scenes per condition before paired comparisons, and analyze task versions separately. The fixed reference is excluded from placement counts and position/orientation errors; its spatial relations with target objects remain part of relation scoring.</p>
+<p class="muted">Block ratings cover mental demand, physical demand, time pressure, and perceived performance (0–10). Performance runs from 0=very unsuccessful to 10=very successful; higher scores on the other three items indicate greater demand. Ease of understanding is rated 1–5. This adapted questionnaire is not a complete NASA-TLX score. Historical six-item ratings are retained separately in exports.</p>
+</section>
+</div>
+</main>
+<dialog id="delete-dialog"><h2 id="delete-title"></h2><p id="delete-message"></p><div class="dialog-actions"><button id="cancel-delete">Cancel</button><button id="confirm-delete" class="danger-button">Confirm deletion</button></div></dialog>
+</body></html>

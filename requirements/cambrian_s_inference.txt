@@ -1,0 +1,16 @@
+transformers==4.39.2
+tokenizers==0.15.2
+accelerate==0.28.0
+huggingface-hub==0.25.2
+safetensors==0.4.5
+numpy==1.26.4
+pillow==10.4.0
+sentencepiece==0.1.99
+einops==0.6.1
+einops-exts==0.0.4
+timm==0.9.16
+open-clip-torch==2.32.0
+diffusers==0.27.2
+ezcolorlog
+decord==0.6.0
+opencv-python-headless==4.10.0.84

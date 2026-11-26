@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Spatial Layout Study</title><link rel="stylesheet" href="/style.css">
+  <script type="importmap">{"imports":{"three":"/vendor/three.module.min.js"}}</script>
+  <script src="/lucide.min.js" defer></script><script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><i data-lucide="boxes"></i><strong>Spatial Layout Study</strong><span id="preview-badge" class="badge" hidden>Preview</span></div>
+    <div class="trial-progress"><span id="trial-progress">Waiting for a study link</span><div class="progress-track"><span id="progress-fill"></span></div></div>
+    <div id="preview-switch" class="segmented" hidden aria-label="Preview condition"><button data-condition="A">A</button><button data-condition="B">B</button><button data-condition="C">C</button><button data-condition="D">D</button></div>
+    <div class="top-actions"><a id="practice-tutorial-link" class="tutorial-link" href="/tutorial.html" target="_blank" rel="noopener" aria-label="Open the tutorial in a new tab" hidden><i data-lucide="book-open"></i>View tutorial</a><span id="save-status" class="muted">Not started</span><span class="timer" id="timer">--:--</span><button id="start" class="primary" disabled><i data-lucide="play"></i>Start</button><button id="submit" class="success" hidden><i data-lucide="check"></i>Submit</button><button id="next" class="primary" hidden>Next trial<i data-lucide="arrow-right"></i></button></div>
+  </header>
+  <div id="error-banner" class="error-banner" role="alert" hidden></div>
+  <main id="preparation" class="preparation">
+    <div class="preparation-content">
+      <div class="intro-symbol"><i data-lucide="move-3d"></i></div>
+      <p class="eyebrow" id="stage-label">Task instructions</p><p id="stage-notice" class="notice"></p><h1>Reconstruct the scene layout</h1>
+      <p>Observe the reference material under each of the four conditions and place the target objects in the coordinate system. The prescribed forward direction is +Z, right is +X, and up is +Y.<strong>Check the red “Note” at the start of each trial for the prescribed viewing direction.</strong>Each axis has five discrete positions, from −2 to 2; 0 denotes the reference center.</p>
+      <ol><li id="reference-conditions-instruction">The four conditions are A. Multiview images, B. Text description, C. Structured 3D representation, and D. 3D Gaussian Splatting.</li><li id="task-placement-instruction">The scene contains <strong>one preplaced, fixed reference object</strong> with its position and orientation already set. Use the material to place the other three objects in the target list.</li><li>Click a tray icon to place an object. Drag it or use the “− / +” buttons for each axis to adjust its position. For objects with an orientation, use the left or right buttons under “Orientation” to turn in 45° steps. The arrow shows the current orientation. Use the tray card to return an object to the tray. Icon size does not indicate physical size.</li><li>You may revisit the material, undo, or reset. Submit when finished.</li><li>Work as efficiently as possible while maintaining accurate placement. Please <strong>complete consecutively</strong> the four scenes within each condition, avoiding interruptions. You may take a short break between conditions.</li></ol>
+      <section class="tutorial-entry" aria-labelledby="tutorial-entry-title">
+        <div><h2 id="tutorial-entry-title">Placement tutorial</h2><p>Open the tutorial to review the controls. You can also open it at any time during practice.</p></div>
+        <a id="instructions-tutorial-link" class="tutorial-link" href="/tutorial.html" target="_blank" rel="noopener" aria-label="Open the tutorial in a new tab"><i data-lucide="book-open"></i>View tutorial<i data-lucide="external-link"></i></a>
+      </section>
+      <div class="ready-line"><span class="status-dot"></span><span id="ready-status">Loading the study…</span></div>
+    </div>
+  </main>
+  <main id="experiment" class="experiment" hidden>
+    <aside class="reference-panel">
+      <div class="section-title"><h2>Reference material</h2><span class="muted">Fixed initial viewpoint</span></div>
+      <div class="target-section"><h2><strong>Focus on these objects</strong> <span id="target-count" class="muted"></span></h2><div id="target-list" class="target-list"></div><p id="reference-advice" class="reference-advice"></p></div>
+      <section id="reference-images" class="reference-content" aria-label="Reference images">
+        <p id="images-direction-note" class="reference-direction-note" role="note"><strong>Note: </strong>Use the View 1 viewing direction as forward (<span class="axis-z">+Z</span>)</p>
+        <button class="photo-main" id="enlarge" title="Enlarge the current image"><img id="main-photo" alt="Current reference view"><span class="photo-caption" id="photo-caption">View 1</span><span class="photo-enlarge"><i data-lucide="expand"></i></span></button>
+        <div id="view-thumbnails" class="view-thumbnails"></div>
+      </section>
+      <section id="reference-description" class="reference-content description-content" aria-labelledby="description-title" hidden>
+        <p id="description-direction-note" class="reference-direction-note" role="note"><strong>Note: </strong>All spatial directions are relative to your prescribed viewing direction (<span class="axis-z">+Z</span>).</p>
+        <section class="description-section" aria-labelledby="description-title">
+          <h2 id="description-title">Spatial layout</h2>
+          <div id="description-chinese" class="description-language" lang="en" hidden><h3>Chinese</h3><p id="scene-description-zh"></p></div>
+          <div class="description-language"><h3 id="description-english-label" hidden>English</h3><p id="scene-description" lang="en"></p></div>
+        </section>
+        <section id="description-orientation-section" class="description-section" aria-labelledby="description-orientation-title" hidden>
+          <h2 id="description-orientation-title">Object orientation</h2>
+          <ul id="description-orientations"></ul>
+        </section>
+      </section>
+      <section id="reference-layout" class="reference-content layout-content" aria-labelledby="layout-title" hidden>
+        <div class="reference-caption"><h2 id="layout-title">3D layout <span class="muted">Read-only</span></h2><div class="reference-actions reference-direction-actions"><span id="layout-direction-note" class="reference-direction-note" role="note"><strong>Note: </strong><span class="axis-z">+Z</span> is forward</span><button id="reference-direction-reset" class="direction-reset" aria-describedby="layout-direction-note" title="Restore the initial direction while keeping zoom and pan" aria-label="Reset the structured 3D viewing direction"><i data-lucide="compass"></i>Reset view direction</button><button id="reference-home" class="icon-button" title="Reset the reference view" aria-label="Reset the reference view"><i data-lucide="scan"></i></button></div></div>
+        <div class="reference-viewer" id="reference-viewer"><div id="reference-orbit-status" class="reference-orbit-status" role="status" hidden><span>Orbiting the scene</span><progress id="reference-orbit-progress" max="1" value="0" aria-label="Scene orbit progress"></progress></div></div>
+        <div id="reference-object-legend" class="reference-object-legend" aria-label="Reference object legend"></div>
+      </section>
+      <section id="reference-gaussian" class="reference-content" hidden>
+        <div class="reference-caption"><h2>3D Gaussian Splatting</h2><div class="reference-actions gaussian-reference-actions"><span id="gaussian-direction-note" class="gaussian-direction-note" role="note"><strong>Note: </strong>Use the reset viewing direction as forward (<span class="axis-z">+Z</span>)</span><button id="gaussian-direction-reset" class="direction-reset" aria-describedby="gaussian-direction-note" title="Restore the initial direction while keeping zoom and pan" aria-label="Reset the 3D GS viewing direction"><i data-lucide="compass"></i>Reset view direction</button><button id="gaussian-home" class="icon-button" title="Restore the View 1 direction" aria-label="Restore the View 1 direction"><i data-lucide="scan"></i></button></div></div>
+        <div class="gaussian-viewer" id="gaussian-viewer"></div>
+        <div class="gaussian-help"><span>Drag to orbit · Scroll to zoom · Right-drag to pan</span><span>Fixed axes: X right / Y up / Z forward</span></div>
+      </section>
+    </aside>
+    <section class="answer-panel" tabindex="0" aria-label="Your layout; use arrow keys to move the selected object horizontally">
+      <div class="answer-toolbar"><div><h2>Your layout</h2><span class="muted" id="placement-count">0 placed</span></div><div class="toolbar-actions"><button id="camera-direction-reset" class="direction-reset" title="Restore the initial direction while keeping zoom, pan, and object placement"><i data-lucide="compass"></i>Reset view direction</button><button id="undo" class="icon-button" title="Undo the last action" aria-label="Undo the last action"><i data-lucide="undo-2"></i></button><button id="reset" class="icon-button" title="Reset all placements" aria-label="Reset all placements"><i data-lucide="rotate-ccw"></i></button><span class="divider"></span><button id="camera-home" class="icon-button" title="Reset the workspace view" aria-label="Reset the workspace view"><i data-lucide="scan"></i></button></div></div>
+      <div class="placement-frame" id="placement-frame" role="note" aria-label="Placement coordinate reference"><strong><i data-lucide="compass"></i>Origin O is the scene reference center. Place and orient objects in the coordinate system below.</strong></div>
+      <div class="workspace" id="workspace">
+        <div id="answer-viewer" class="answer-viewer"></div>
+        <aside class="workspace-directions" id="workspace-directions" role="note" aria-label="Coordinate directions"><strong>Coordinate directions</strong><div class="frame-axes"><span class="axis-z">+Z forward (deeper into the scene)</span><span class="axis-x">+X right</span><span class="axis-y">+Y up</span></div></aside>
+        <aside class="workspace-sidebar" aria-label="Object information and controls">
+          <div id="position-info" class="position-info" aria-live="off" hidden><strong id="position-name"></strong><div id="position-values"></div><span id="position-heading"></span><span id="position-size"></span></div>
+          <div id="adjust-tools" class="adjust-tools" aria-label="Adjust the selected object" hidden>
+            <div class="coordinate-heading"><strong>Position</strong><span>−2 to 2 · One step per click</span></div>
+            <div class="tool-group"><span class="adjust-axis-label axis-x"><strong>X axis</strong><small>← Left / Right →</small></span><div class="adjustment-buttons">
+              <button class="icon-button" data-move="x,-1" title="Move one step left on X (←)" aria-label="Move one step left on X"><i data-lucide="minus"></i></button><output id="x-value" aria-label="Current X position">0</output>
+              <button class="icon-button" data-move="x,1" title="Move one step right on X (→)" aria-label="Move one step right on X"><i data-lucide="plus"></i></button>
+            </div></div>
+            <div class="tool-group"><span class="adjust-axis-label axis-z"><strong>Z axis</strong><small>↓ Back / Fwd ↑</small></span><div class="adjustment-buttons">
+              <button class="icon-button" data-move="z,-1" title="Move one step back on Z (↓)" aria-label="Move one step back on Z"><i data-lucide="minus"></i></button><output id="z-value" aria-label="Current Z position">0</output>
+              <button class="icon-button" data-move="z,1" title="Move one step forward on Z (↑)" aria-label="Move one step forward on Z"><i data-lucide="plus"></i></button>
+            </div></div>
+            <div class="tool-group"><span class="adjust-axis-label axis-y"><strong>Y axis</strong><small>↓ Down / Up ↑</small></span><div class="adjustment-buttons">
+              <button class="icon-button" data-elevate="-1" title="Move one step down on Y" aria-label="Move one step down on Y"><i data-lucide="minus"></i></button><output id="height-value" aria-label="Current Y position">0</output>
+              <button class="icon-button" data-elevate="1" title="Move one step up on Y" aria-label="Move one step up on Y"><i data-lucide="plus"></i></button>
+            </div></div>
+            <div class="tool-group heading-group"><span id="heading-label">Orientation</span><div class="adjustment-buttons">
+              <button class="icon-button" data-rotate="-1" title="Turn left by 45 degrees" aria-label="Turn left by 45 degrees"><i data-lucide="rotate-ccw"></i></button>
+              <button class="icon-button" data-rotate="1" title="Turn right by 45 degrees" aria-label="Turn right by 45 degrees"><i data-lucide="rotate-cw"></i></button>
+            </div></div>
+          </div>
+          <div class="top-view"><span>Top view</span><div id="top-viewer"></div></div>
+        </aside>
+        <div id="locked-label" class="locked-label" hidden><i data-lucide="lock-keyhole"></i><span>Saved · Controls locked</span></div>
+      </div>
+      <div class="tray-section"><div class="tray-heading"><h2>Object tray</h2><span class="muted">Click to place · Placed objects can be returned</span></div><div id="object-tray" class="object-tray"></div><button id="fixed-reference" class="fixed-reference" hidden type="button"></button></div>
+    </section>
+  </main>
+  <footer class="session-footer"><span id="participant-label"></span><span id="completion-note"></span><div id="exports" hidden><button data-export="json"><i data-lucide="download"></i>JSON</button><button data-export="csv"><i data-lucide="download"></i>CSV</button></div></footer>
+  <dialog id="photo-dialog" class="photo-dialog"><div class="dialog-header"><strong id="zoom-title">View 1</strong><button id="close-photo" class="icon-button" title="Close the enlarged image" aria-label="Close the enlarged image"><i data-lucide="x"></i></button></div><img id="zoom-photo" alt="Enlarged reference view"></dialog>
+  <dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message"><h2 id="confirm-title"></h2><p id="confirm-message"></p><div class="dialog-actions"><button id="cancel-confirm">Cancel</button><button id="accept-confirm" class="primary">Confirm</button></div></dialog>
+  <dialog id="ratings-dialog" class="ratings-dialog">
+    <form id="ratings-form">
+      <h2>Your experience in this block</h2><p>Rate your overall experience across the last four scenes. Use whole numbers from 0 to 10. For task performance, 0 means very unsuccessful and 10 means very successful; higher scores indicate better perceived performance.</p>
+      <div class="ratings-grid" id="experience-fields"></div>
+      <label class="field">How easy was it to understand this representation?<select id="ease-rating" required>
+        <option value="">Please select</option><option value="1">1 Very difficult</option><option value="2">2</option><option value="3">3</option>
+        <option value="4">4</option><option value="5">5 Very easy</option>
+      </select></label>
+      <label class="rating-confirm"><input type="checkbox" id="ratings-confirm" required> I have checked all four ratings</label>
+      <p id="ratings-error" role="alert"></p><button type="submit" class="primary">Save block ratings</button>
+    </form>
+  </dialog>
+</body></html>

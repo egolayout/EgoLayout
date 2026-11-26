@@ -1,0 +1,39 @@
+.tutorial-page { font-size:16px; background:#f8fafc; }
+.tutorial-page-header { position:sticky; top:0; z-index:10; padding:16px 24px 12px; background:#fffffffa; border-bottom:1px solid var(--line); }
+.tutorial-page-bar,.tutorial-page-nav { max-width:2400px; margin:0 auto; }
+.tutorial-page-bar { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.tutorial-page-brand { display:flex; align-items:center; gap:10px; color:var(--accent); }
+.tutorial-page-brand>svg { width:24px; height:24px; }
+.tutorial-page-brand h1 { color:var(--ink); font-size:21px; line-height:1.6; }
+.tutorial-page-actions { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
+.tutorial-page-actions button { font-size:14px; }
+.tutorial-page-nav { display:flex; flex-wrap:wrap; gap:6px 24px; padding-top:12px; }
+.tutorial-page-nav a { color:var(--accent); font-size:14px; text-decoration:none; padding:4px 0; }
+.tutorial-page-nav a:hover { text-decoration:underline; }
+.tutorial-page-main { max-width:1440px; margin:0 auto; padding:28px 24px 40px; }
+.tutorial-page-intro { line-height:1.9; margin-bottom:32px; }
+.tutorial-page-intro>p { max-width:1200px; }
+.tutorial-page-direction { margin-top:16px; padding:12px 16px; background:var(--accent-soft); border-left:3px solid #6e95b5; color:#3d5c74; }
+.tutorial-page-direction .axis-z { font-weight:700; }
+.tutorial-page-step { margin-top:36px; scroll-margin-top:150px; min-width:0; }
+.tutorial-page-step-heading { display:flex; align-items:center; gap:12px; }
+.tutorial-page-step-heading>span { display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; border-radius:5px; background:var(--accent); color:white; font-size:17px; }
+.tutorial-page-step-heading h2 { font-size:20px; }
+.tutorial-page-caption { max-width:1200px; margin:12px 0 18px; line-height:1.9; color:var(--muted); }
+.tutorial-screenshot { overflow:auto; border:1px solid var(--line); border-radius:6px; background:white; overscroll-behavior-x:contain; }
+.tutorial-screenshot:focus-visible { outline:3px solid #8998ac; outline-offset:3px; }
+.tutorial-screenshot img { display:block; width:100%; min-width:960px; max-width:none; height:auto; }
+.tutorial-page.is-original .tutorial-screenshot img { width:auto; min-width:0; }
+.tutorial-page-footer { margin-top:36px; padding-top:24px; border-top:1px solid var(--line); color:var(--muted); line-height:1.8; text-align:center; }
+.tutorial-return-hint { max-width:2400px; margin:12px auto 0; color:var(--accent); font-size:14px; }
+@media(max-width:700px) {
+  .tutorial-page-header { padding:12px 16px; }
+  .tutorial-page-bar { flex-wrap:wrap; gap:10px; }
+  .tutorial-page-brand h1 { font-size:19px; }
+  .tutorial-page-actions { margin-left:auto; }
+  .tutorial-page-nav { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 12px; padding-top:10px; }
+  .tutorial-page-nav a { font-size:13px; }
+  .tutorial-page-main { padding:22px 16px 32px; }
+  .tutorial-page-step { scroll-margin-top:220px; }
+  .tutorial-page-step-heading h2 { font-size:18px; }
+}

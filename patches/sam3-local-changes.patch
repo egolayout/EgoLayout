@@ -1,0 +1,118 @@
+diff --git a/sam3/model/decoder.py b/sam3/model/decoder.py
+index b90e55f..df9b869 100644
+--- a/sam3/model/decoder.py
++++ b/sam3/model/decoder.py
+@@ -1014 +1014,7 @@ def functional_attention(
+-        with sdpa_kernel(SDPBackend.FLASH_ATTENTION):
++        with sdpa_kernel(
++            [
++                SDPBackend.FLASH_ATTENTION,
++                SDPBackend.EFFICIENT_ATTENTION,
++                SDPBackend.MATH,
++            ]
++        ):
+diff --git a/sam3/model/sam3_multiplex_base.py b/sam3/model/sam3_multiplex_base.py
+index e4df5d3..579ad8b 100644
+--- a/sam3/model/sam3_multiplex_base.py
++++ b/sam3/model/sam3_multiplex_base.py
+@@ -542 +542,6 @@ class Sam3MultiplexBase(Sam3VideoBase):
+-            pos_pred_mask_idx = pos_pred_mask.argsort(descending=True)
++            sort_values = (
++                pos_pred_mask.to(torch.int8)
++                if pos_pred_mask.dtype == torch.bool
++                else pos_pred_mask
++            )
++            pos_pred_mask_idx = sort_values.argsort(descending=True)
+@@ -1703,0 +1709,5 @@ class Sam3MultiplexBase(Sam3VideoBase):
++            if len(inference_state["output_dict"]["cond_frame_outputs"]) == 0:
++                raise RuntimeError(
++                    "Recoverable SAM3 tracker state: objects exist without a "
++                    f"conditioning frame at frame_idx={frame_idx}"
++                )
+@@ -1722,0 +1733,8 @@ class Sam3MultiplexBase(Sam3VideoBase):
++                    if (
++                        len(out_obj_ids) != out_low_res_masks.shape[0]
++                        or len(out_obj_ids) != out_obj_scores.shape[0]
++                    ):
++                        raise RuntimeError(
++                            "Recoverable SAM3 tracker state: object IDs, masks, and "
++                            f"scores diverged at frame_idx={frame_idx}"
++                        )
+@@ -2500,0 +2519,18 @@ class Sam3MultiplexBase(Sam3VideoBase):
++            output_dict = sam2_state["output_dict"]
++            current_out = next(
++                (
++                    output_dict[storage_key][frame_idx]
++                    for storage_key in ("cond_frame_outputs", "non_cond_frame_outputs")
++                    if frame_idx in output_dict[storage_key]
++                ),
++                None,
++            )
++            if current_out is None or current_out.get("conditioning_objects") is None:
++                logger.warning(
++                    "Skipping memory update for frame %d, tracker state %d: no conditioning output",
++                    frame_idx,
++                    state_i,
++                )
++                start_idx_state += num_obj_per_state
++                continue
++            conditioning_objects = current_out["conditioning_objects"]
+@@ -2525,0 +2562 @@ class Sam3MultiplexBase(Sam3VideoBase):
++                conditioning_objects=conditioning_objects,
+@@ -2622,0 +2660,6 @@ class Sam3MultiplexBase(Sam3VideoBase):
++                has_current_frame_output = any(
++                    frame_idx in state["output_dict"][storage_key]
++                    for storage_key in ("cond_frame_outputs", "non_cond_frame_outputs")
++                )
++                if not has_current_frame_output:
++                    continue
+diff --git a/sam3/model/sam3_multiplex_detector.py b/sam3/model/sam3_multiplex_detector.py
+index 435d6d6..56a4824 100644
+--- a/sam3/model/sam3_multiplex_detector.py
++++ b/sam3/model/sam3_multiplex_detector.py
+@@ -690,0 +691,2 @@ class Sam3MultiplexDetector(Sam3MultiplexImageBase):
++        # _get_processing_order treats the final forward/reverse frame as inclusive;
++        # the grounding chunk range below uses an exclusive end.
+@@ -696 +698 @@ class Sam3MultiplexDetector(Sam3MultiplexImageBase):
+-                    propagate_in_video_start_frame_idx - max_frame_num_to_track + 1
++                    propagate_in_video_start_frame_idx - max_frame_num_to_track
+@@ -702 +704 @@ class Sam3MultiplexDetector(Sam3MultiplexImageBase):
+-                    propagate_in_video_start_frame_idx + max_frame_num_to_track
++                    propagate_in_video_start_frame_idx + max_frame_num_to_track + 1
+@@ -703,0 +706,2 @@ class Sam3MultiplexDetector(Sam3MultiplexImageBase):
++            valid_frame_start = max(valid_frame_start, 0)
++            valid_frame_end = min(valid_frame_end, num_frames)
+diff --git a/sam3/model/video_tracking_multiplex_demo.py b/sam3/model/video_tracking_multiplex_demo.py
+index 067907c..ebea120 100644
+--- a/sam3/model/video_tracking_multiplex_demo.py
++++ b/sam3/model/video_tracking_multiplex_demo.py
+@@ -1677,0 +1678,4 @@ class VideoTrackingMultiplexDemo(VideoTrackingDynamicMultiplex):
++        existing_obj_ids = set(inference_state["obj_ids"])
++        has_new_objects = any(
++            obj_id not in existing_obj_ids for obj_id in obj_ids
++        )
+@@ -1762 +1766,5 @@ class VideoTrackingMultiplexDemo(VideoTrackingDynamicMultiplex):
+-        is_cond = is_init_cond_frame or self.add_all_frames_to_correct_as_cond
++        # A dynamically inserted object's first mask must remain a conditioning
++        # observation even when older objects already tracked this frame.
++        is_cond = (
++            is_init_cond_frame or self.add_all_frames_to_correct_as_cond or has_new_objects
++        )
+diff --git a/sam3/model_builder.py b/sam3/model_builder.py
+index a5dea87..cfb0712 100644
+--- a/sam3/model_builder.py
++++ b/sam3/model_builder.py
+@@ -1062 +1062 @@ def build_sam3_multiplex_video_model(
+-            print(f"Missing keys: {missing_keys}")
++            print(f"Missing keys numbers: {len(missing_keys)}")
+@@ -1064 +1064 @@ def build_sam3_multiplex_video_model(
+-            print(f"Unexpected keys: {unexpected_keys}")
++            print(f"Unexpected keys numbers: {len(unexpected_keys)}")
+@@ -1188 +1188 @@ def build_sam3_multiplex_video_predictor(
+-        postprocess_batch_size=16,
++        postprocess_batch_size=int(os.getenv("SAM31_POSTPROCESS_BATCH_SIZE", "1")),
+@@ -1190 +1190,3 @@ def build_sam3_multiplex_video_predictor(
+-        batched_grounding_batch_size=16,
++        batched_grounding_batch_size=int(
++            os.getenv("SAM31_GROUNDING_BATCH_SIZE", "1")
++        ),

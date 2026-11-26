@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EgoLayout scene review</title>
+<style>
+body { font: 16px system-ui, sans-serif; max-width: 82rem; margin: 1.5rem auto; padding: 0 1rem; }
+header, .images, .descriptions { display: flex; gap: 1rem; flex-wrap: wrap; align-items: start; margin-block: 1rem; }
+select { max-width: 20rem; }
+img { width: min(100%, 25rem); height: auto; }
+.descriptions > * { flex: 1 1 22rem; margin: 0; }
+textarea { width: 100%; min-height: 10rem; }
+mark { background: #ffedab; }
+[hidden] { display: none; }
+</style>
+<script src="review-data.js"></script>
+</head>
+<body>
+<h1>EgoLayout scene review</h1>
+<p id="guide"></p>
+<header>
+<button id="previous" type="button">Previous</button>
+<label>Scene <select id="scene"></select></label>
+<button id="next" type="button">Next</button>
+<button id="export" type="button">Export decisions</button>
+<span id="progress" role="status"></span>
+</header>
+<div id="images" class="images"></div>
+<section id="descriptions" class="descriptions" hidden>
+<div><h2>Original</h2><p id="original"></p></div>
+<div><h2>Proposed changes</h2><p id="candidate"></p><label for="description">Approved description or edits</label><textarea id="description"></textarea></div>
+</section>
+<label for="decision">Decision</label>
+<select id="decision"><option value="pending">Pending</option><option value="accepted">Accept</option><option value="rejected">Reject</option></select>
+<script>
+const { id, mode, scenes } = window.review;
+const get = name => document.getElementById(name);
+const selector = get('scene');
+const description = get('description');
+const decision = get('decision');
+const key = 'egolayout-review-' + id;
+const saved = JSON.parse(localStorage.getItem(key) || '{}');
+const isDescription = mode === 'descriptions';
+get('guide').textContent = isDescription
+  ? 'Verify object identity, agent location, and spatial relations against View 1. Edit supported claims and reject unusable descriptions.'
+  : 'Accept scenes with recognizable shared content, clear viewpoint variation, and sharp images.';
+get('descriptions').hidden = !isDescription;
+scenes.forEach((scene, index) => selector.add(new Option(scene.source + ' / ' + scene.scene_id, index)));
+
+function highlighted(before, after) {
+  const left = before.split(/(\s+)/), right = after.split(/(\s+)/);
+  let start = 0, end = 0;
+  while (start < left.length && left[start] === right[start]) start++;
+  while (end < Math.min(left.length, right.length) - start &&
+         left[left.length - 1 - end] === right[right.length - 1 - end]) end++;
+  const mark = document.createElement('mark');
+  mark.textContent = right.slice(start, right.length - end).join('');
+  get('candidate').replaceChildren(right.slice(0, start).join(''), mark, right.slice(right.length - end).join(''));
+}
+
+function progress() {
+  const reviewed = Object.values(saved).filter(row => row.status !== 'pending').length;
+  get('progress').textContent = reviewed + ' / ' + scenes.length + ' reviewed';
+}
+
+function render() {
+  const index = selector.selectedIndex;
+  const scene = scenes[index];
+  get('previous').disabled = index === 0;
+  get('next').disabled = index === scenes.length - 1;
+  get('images').replaceChildren(...scene.images.map((path, index) => {
+    const img = document.createElement('img');
+    img.src = path;
+    img.alt = 'View ' + (index + 1);
+    return img;
+  }));
+  const row = saved[index];
+  decision.value = row?.status || 'pending';
+  if (isDescription) {
+    get('original').textContent = scene.original;
+    highlighted(scene.original, scene.candidate);
+    description.value = row?.description ?? scene.candidate;
+  }
+  progress();
+}
+
+function save() {
+  saved[selector.selectedIndex] = {status: decision.value, ...(isDescription ? {description: description.value} : {})};
+  localStorage.setItem(key, JSON.stringify(saved));
+  progress();
+}
+
+selector.onchange = render;
+decision.onchange = save;
+description.oninput = save;
+get('previous').onclick = () => { selector.selectedIndex--; render(); };
+get('next').onclick = () => { selector.selectedIndex++; render(); };
+get('export').onclick = () => {
+  const rows = scenes.map(({ scene_id, source }, index) => ({scene_id, source, status: 'pending', ...saved[index]}));
+  const url = URL.createObjectURL(new Blob([JSON.stringify({mode, scenes: rows}, null, 2)], {type: 'application/json'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = mode + '-audit.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+};
+render();
+</script>
+</body>
+</html>

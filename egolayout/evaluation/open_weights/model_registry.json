@@ -1,0 +1,49 @@
+{
+  "qwen3_vl_8b": {
+    "display_name": "Qwen3-VL-8B-Instruct",
+    "model_id": "Qwen/Qwen3-VL-8B-Instruct",
+    "revision": "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b",
+    "adapter": "egolayout.evaluation.open_weights.adapters.qwen3_vl",
+    "adapter_kwargs": {
+      "processor_max_pixels": 602112,
+      "attn_implementation": "sdpa"
+    }
+  },
+  "internvl35_8b": {
+    "display_name": "InternVL3.5-8B-HF",
+    "model_id": "OpenGVLab/InternVL3_5-8B-HF",
+    "revision": "741a7d03020411e666c6109218ab71e08151ef86",
+    "adapter": "egolayout.evaluation.open_weights.adapters.internvl35"
+  },
+  "gemma4_12b": {
+    "display_name": "Gemma 4 12B-it Unified",
+    "model_id": "google/gemma-4-12B-it",
+    "revision": "707f0a3b8a3c7ad586ed01e27eafbad8a27dd0f7",
+    "adapter": "egolayout.evaluation.open_weights.adapters.gemma4"
+  },
+  "sensenova_si_8b": {
+    "display_name": "SenseNova-SI-1.3-InternVL3-8B",
+    "model_id": "sensenova/SenseNova-SI-1.3-InternVL3-8B",
+    "revision": "2081462c2453e1331d2aa95131140b95e647b49f",
+    "official_repo_revision": "ada98985506feb0649aae8efb1d98bd5895741dd",
+    "adapter": "egolayout.evaluation.open_weights.adapters.sensenova_si",
+    "repository": "https://github.com/OpenSenseNova/SenseNova-SI.git"
+  },
+  "spatialstack_4b": {
+    "display_name": "SpatialStack-Qwen3.5-4B",
+    "model_id": "Journey9ni/SpatialStack-Qwen3.5-4B",
+    "revision": "777b2289252f7c78628e0f8ac63ffddf50fe7f7b",
+    "official_repo_revision": "e8aa5473e6221af096d0a549d631173a2fc26d45",
+    "adapter": "egolayout.evaluation.open_weights.adapters.spatialstack",
+    "repository": "https://github.com/jzh15/SpatialStack.git",
+    "geometry_model_id": "facebook/VGGT-1B"
+  },
+  "cambrian_s_7b": {
+    "display_name": "Cambrian-S-7B",
+    "model_id": "nyu-visionx/Cambrian-S-7B",
+    "revision": "556e72fded09352f6aa4e9c100c9f39e6fe0fba7",
+    "official_repo_revision": "058b1b4c96846a229d1c9bb69da6ecf5ceee4a6b",
+    "adapter": "egolayout.evaluation.open_weights.adapters.cambrian_s",
+    "repository": "https://github.com/cambrian-mllm/cambrian-s.git"
+  }
+}
