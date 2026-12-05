@@ -1,6 +1,6 @@
 # EgoLayout
 
-Code for the paper *EgoLayout: Towards Unified Object-Centric 3D Scene Representation from Egocentric Views*. The repository supports scene annotation, EgoLayout-Bench construction and model evaluation, and the four-condition human study.
+Code for the paper *EgoLayout: Towards a Structured Human-Understandable Scene Representation from Egocentric Views*. The repository supports scene annotation, EgoLayout-Bench construction and model evaluation, and the four-condition human study.
 
 ## Layout
 
