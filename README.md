@@ -24,3 +24,17 @@ python -m pip install -e .
 - [Run and analyze the human study](docs/study.md) with reviewed scene materials and local session storage.
 
 Keep datasets, weights, credentials, and generated artifacts in a local workspace such as `work/`. The paper's exact benchmark and study require the corresponding reviewed material bundles. See the bundled notices for the browser libraries and fonts.
+
+## Citation
+
+```bibtex
+@misc{wang2026egolayoutstructuredhumanunderstandablescene,
+  title = {EgoLayout: Towards a Structured Human-Understandable Scene Representation from Egocentric Views},
+  author = {Yue Wang and Yu Zhao and Meishan Zhang and Guohong Fu and Min Zhang},
+  year = {2026},
+  eprint = {2612.08858},
+  archivePrefix = {arXiv},
+  primaryClass = {cs.CV},
+  url = {https://arxiv.org/abs/2612.08858},
+}
+```
